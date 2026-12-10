@@ -11,6 +11,14 @@ def test_knn_classification(blobs3, metric):
     assert np.mean(model.predict(X) == y) >= 0.95
 
 
+@pytest.mark.parametrize("metric", ["euclidean", "manhattan", "cosine"])
+def test_knn_k1_exact_training_labels(metric):
+    X = np.array([[1.0, 0.0], [2.0, 1.0], [4.0, 3.0], [7.0, 6.0]])
+    y = np.array([2, 0, 1, 2])
+    model = KNearestNeighbour(n_neighbours=1, metric=metric).fit(X, y)
+    assert np.array_equal(model.predict(X), y)
+
+
 def test_knn_regression():
     X = np.linspace(0, 1, 50).reshape(-1, 1)
     y = 3 * X[:, 0]
