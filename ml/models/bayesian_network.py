@@ -68,14 +68,15 @@ class BayesianNetwork:
         self.cpts, self.cardinalities = tables, cards
         return self
 
-    def _validate_data(self, X, *, fitted=False):
+    def _validate_data(self, X, *, fitted=False, columns=None):
         raw = np.asarray(X)
-        if raw.ndim != 2 or raw.shape[0] == 0 or raw.shape[1] != len(self.nodes):
+        columns = self.nodes if columns is None else columns
+        if raw.ndim != 2 or raw.shape[0] == 0 or raw.shape[1] != len(columns):
             raise ValueError("X must be a nonempty matrix with one column per node")
         if not np.issubdtype(raw.dtype, np.number) or not np.all(np.isfinite(raw)) or np.any(raw < 0) or np.any(raw != np.floor(raw)):
             raise ValueError("X must contain nonnegative integer states")
         X = raw.astype(np.int64)
-        if fitted and any(np.any(X[:, j] >= self.cardinalities[node]) for j, node in enumerate(self.nodes)):
+        if fitted and any(np.any(X[:, j] >= self.cardinalities[node]) for j, node in enumerate(columns)):
             raise ValueError("state outside the learned cardinality")
         return X
 
@@ -87,15 +88,18 @@ class BayesianNetwork:
         """
         raw = np.asarray(X)
         if not self.nodes:
-            if raw.ndim != 2:
-                raise ValueError("X must be two-dimensional")
-            self.nodes = list(range(raw.shape[1]))
+            if raw.ndim != 2 or raw.shape[1] == 0:
+                raise ValueError("X must be a nonempty matrix with one column per node")
+            X = self._validate_data(raw, columns=range(raw.shape[1]))
+            self.nodes = list(range(X.shape[1]))
+            self._validate_graph()
+        else:
+            X = self._validate_data(raw)
         if parents is not None:
             if set(parents) != set(self.nodes):
                 raise ValueError("parents must specify every node")
             self.edges = [(p, node) for node in self.nodes for p in parents[node]]
             self._validate_graph()
-        X = self._validate_data(raw)
         cards = {node: int(X[:, j].max()) + 1 for j, node in enumerate(self.nodes)}
         idx = {node: j for j, node in enumerate(self.nodes)}
         tables = {}
@@ -172,9 +176,14 @@ class BayesianNetwork:
         evidence_vars = list(evidence_vars)
         if target not in self.nodes or target in evidence_vars or len(set(evidence_vars)) != len(evidence_vars) or any(v not in self.nodes for v in evidence_vars):
             raise ValueError("invalid target or evidence_vars")
-        X = self._validate_data(X, fitted=True)
-        idx = {node: j for j, node in enumerate(self.nodes)}
-        return np.array([self.query([target], {v: int(row[idx[v]]) for v in evidence_vars}) for row in X])
+        raw = np.asarray(X)
+        if raw.ndim != 2 or raw.shape[1] not in (len(self.nodes), len(evidence_vars)):
+            raise ValueError("X must have one column per node or per evidence variable")
+        if raw.shape[1] == len(self.nodes):
+            idx = {node: j for j, node in enumerate(self.nodes)}
+            raw = raw[:, [idx[v] for v in evidence_vars]]
+        X = self._validate_data(raw, fitted=True, columns=evidence_vars)
+        return np.array([self.query([target], dict(zip(evidence_vars, map(int, row)))) for row in X])
 
     def predict(self, X, target, evidence_vars: Sequence) -> np.ndarray:
         return self.predict_proba(X, target, evidence_vars).argmax(axis=1)

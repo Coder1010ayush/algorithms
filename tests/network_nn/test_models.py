@@ -85,6 +85,7 @@ def test_dbn_pretrain_generative_sampling_and_fine_tuning(rng):
     dbn = models.DBN(4, (5, 3), num_classes=2, rng=np.random.default_rng(3))
     history = dbn.pretrain(x, epochs=25, batch_size=16, lr=0.1, k=1)
     assert len(history) == 2 and all(len(layer) == 25 for layer in history)
+    assert all(np.isfinite(layer).all() and np.mean(layer[-5:]) < np.mean(layer[:5]) for layer in history)
     assert dbn.encode(x).shape == (96, 3)
     assert dbn.transform(x).shape == (96, 3)
     assert dbn.reconstruct(x).shape == (96, 4)
@@ -97,3 +98,20 @@ def test_dbn_pretrain_generative_sampling_and_fine_tuning(rng):
     assert np.mean(dbn.predict(x) == y) > 0.95
     dbn.eval()
     assert dbn(x).shape == (96, 2)
+
+
+def test_dbn_pretrain_validates_binary_input_and_integer_arguments():
+    x = Tensor(np.tile([[1., 0.], [0., 1.]], (3, 1)))
+    dbn = models.DBN(2, (3,), rng=np.random.default_rng(4))
+    with pytest.raises(ValueError, match="binary"):
+        dbn.pretrain(Tensor(np.full((2, 2), 0.5)))
+    assert len(dbn.pretrain(x, epochs=np.int64(1), batch_size=np.int64(2), k=np.int64(1))) == 1
+    assert dbn.sample(np.int64(2), gibbs_steps=np.int64(2)).shape == (2, 2)
+    for kwargs in ({"epochs": True}, {"batch_size": False}, {"k": True}):
+        with pytest.raises(ValueError, match="positive"):
+            dbn.pretrain(x, **kwargs)
+    for kwargs in ({"n": True}, {"gibbs_steps": False}):
+        with pytest.raises(ValueError):
+            dbn.sample(n=kwargs.get("n", 1), gibbs_steps=kwargs.get("gibbs_steps", 1))
+    with pytest.raises(ValueError, match="positive"):
+        dbn.fine_tune(x, np.array([0, 1] * 3), epochs=True)

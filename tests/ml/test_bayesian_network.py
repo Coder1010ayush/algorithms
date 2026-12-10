@@ -40,6 +40,23 @@ def test_fit_laplace_and_parent_order():
         BayesianNetwork(nodes=[0, 1]).fit([[0.5, 1]])
 
 
+def test_fit_without_nodes_or_parents_and_invalid_data_preserves_graph():
+    model = BayesianNetwork()
+    with pytest.raises(ValueError, match="integer"):
+        model.fit([[0.5, 1]])
+    assert model.nodes == [] and model.parents == {} and model.order == []
+    with pytest.raises(ValueError, match="nonempty"):
+        model.fit(np.empty((0, 2)))
+    assert model.nodes == []
+    x = np.array([[0, 1], [1, 0], [1, 1]])
+    assert model.fit(x) is model
+    assert model.nodes == [0, 1] and model.parents == {0: [], 1: []}
+    assert model.order == [0, 1]
+    np.testing.assert_allclose(model.cpts[0], [0.4, 0.6])
+    np.testing.assert_allclose(model.cpts[1], [0.4, 0.6])
+    np.testing.assert_allclose(model.query([0]), model.cpts[0])
+
+
 def test_variable_elimination_matches_enumeration():
     model = _chain()
     for query_vars, evidence in [
@@ -60,6 +77,19 @@ def test_variable_elimination_matches_enumeration():
         np.testing.assert_allclose(model.query(query_vars, evidence), expected)
     with pytest.raises(ValueError, match="zero probability"):
         BayesianNetwork([0]).set_cpts({0: [1, 0]}).query([0], {0: 1})
+
+
+def test_predict_proba_accepts_evidence_only_and_ignores_unobserved_columns():
+    model = _chain()
+    evidence_only = np.array([[0], [1]])
+    expected = np.array([model.query(["a"], {"c": state}) for state in evidence_only[:, 0]])
+    np.testing.assert_allclose(model.predict_proba(evidence_only, "a", ["c"]), expected)
+    full = np.array([[-1, -1, 0], [99, 99, 1]])
+    np.testing.assert_allclose(model.predict_proba(full, "a", ["c"]), expected)
+    with pytest.raises(ValueError, match="cardinality"):
+        model.predict_proba(np.array([[2]]), "a", ["c"])
+    with pytest.raises(ValueError, match="integer"):
+        model.predict_proba(np.array([[0.5]]), "a", ["c"])
 
 
 def test_prediction_score_and_conditional_sampling():

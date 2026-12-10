@@ -11,6 +11,14 @@ from network_nn.optim import Adam
 from network_nn.tensor import Parameter, Tensor, no_grad
 
 
+def _positive_integer(value):
+    return isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)) and value > 0
+
+
+def _nonnegative_integer(value):
+    return isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_)) and value >= 0
+
+
 def _as_batch(x, width, *, binary=False):
     values = x.data if isinstance(x, Tensor) else np.asarray(x)
     if values.ndim != 2 or values.shape[1] != width or values.shape[0] == 0:
@@ -65,7 +73,7 @@ class RBM(Module):
     def contrastive_divergence(self, v: Tensor, k: int = 1, lr: float = 0.1) -> float:
         """Perform one CD-k update and return pre-update reconstruction BCE."""
         v = _as_batch(v, self.visible_dim, binary=True)
-        if not isinstance(k, int) or k < 1 or not np.isfinite(lr) or lr <= 0:
+        if not _positive_integer(k) or not np.isfinite(lr) or lr <= 0:
             raise ValueError("k and lr must be positive")
         with no_grad():
             positive_h = self.forward(v).data
@@ -125,8 +133,8 @@ class DBN(Module):
 
     def pretrain(self, x: Tensor, epochs: int = 10, batch_size: int = 32, lr: float = 0.1, k: int = 1) -> list[list[float]]:
         """Return per-layer lists of epoch-average reconstruction BCEs."""
-        x = _as_batch(x, self.visible_dim)
-        if not isinstance(epochs, int) or epochs <= 0 or not isinstance(batch_size, int) or batch_size <= 0:
+        x = _as_batch(x, self.visible_dim, binary=True)
+        if not _positive_integer(epochs) or not _positive_integer(batch_size):
             raise ValueError("epochs and batch_size must be positive integers")
         history = []
         with no_grad():
@@ -147,7 +155,7 @@ class DBN(Module):
 
     def sample(self, n: int, gibbs_steps: int = 100) -> Tensor:
         """Gibbs sample from the top RBM, then sample down the lower layers."""
-        if not isinstance(n, int) or n < 0 or not isinstance(gibbs_steps, int) or gibbs_steps <= 0:
+        if not _nonnegative_integer(n) or not _positive_integer(gibbs_steps):
             raise ValueError("n must be nonnegative and gibbs_steps positive")
         top = self.rbms[-1]
         with no_grad():
@@ -164,7 +172,7 @@ class DBN(Module):
         y = np.asarray(y)
         if y.shape != (len(x),) or not np.issubdtype(y.dtype, np.integer) or np.any(y < 0):
             raise ValueError("y must contain one nonnegative integer class per row")
-        if not isinstance(epochs, int) or epochs <= 0 or not isinstance(batch_size, int) or batch_size <= 0 or not np.isfinite(lr) or lr <= 0:
+        if not _positive_integer(epochs) or not _positive_integer(batch_size) or not np.isfinite(lr) or lr <= 0:
             raise ValueError("epochs, batch_size, and lr must be positive")
         if self.classifier is None:
             self.classifier = Linear(self.hidden_layers[-1], int(y.max()) + 1)
