@@ -1,4 +1,5 @@
 from ml.models.association import Apriori, FPGrowth
+from ml.models.bayesian_network import BayesianNetwork
 from ml.models.boosting import (
     AdaBoostClassifier,
     AdaBoostRegressor,
@@ -41,6 +42,7 @@ __all__ = [
     "AffinityPropagation",
     "AgglomerativeClustering",
     "Apriori",
+    "BayesianNetwork",
     "CoTraining",
     "DBSCAN",
     "DecisionTreeCART",
