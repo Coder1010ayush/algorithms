@@ -42,7 +42,15 @@ def test_fit_laplace_and_parent_order():
 
 def test_variable_elimination_matches_enumeration():
     model = _chain()
-    for query_vars, evidence in [(["a"], {"c": 1}), (["c", "a"], {"b": 0}), (["b"], {}), (["a", "c"], {"a": 1})]:
+    for query_vars, evidence in [
+        (["a"], {"c": 1}),
+        (["c", "a"], {"b": 0}),
+        (["b"], {}),
+        (["a", "c"], {"a": 1}),
+        (["a", "c"], {"a": 1, "c": 0}),
+        (["a", "b", "c"], {"a": 1, "c": 0}),
+        (["c", "b", "a"], {"c": 0, "a": 1, "b": 1}),
+    ]:
         expected = np.zeros(tuple(model.cardinalities[v] for v in query_vars))
         for a, b, c in product(range(2), repeat=3):
             state = {"a": a, "b": b, "c": c}

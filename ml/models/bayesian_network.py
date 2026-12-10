@@ -160,7 +160,7 @@ class BayesianNetwork:
             if node in evidence:
                 values = np.expand_dims(values, i)
                 values = values * (np.arange(self.cardinalities[node]) == evidence[node]).reshape(
-                    (1,) * i + (self.cardinalities[node],) + (1,) * (len(variables) - i - 1)
+                    (1,) * i + (self.cardinalities[node],) + (1,) * (values.ndim - i - 1)
                 )
         total = values.sum()
         if total <= 0:
