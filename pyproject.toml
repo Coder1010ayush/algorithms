@@ -11,6 +11,7 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.0",
     "scipy>=1.11",
+    "gymnasium>=0.29",
 ]
 
 [project.optional-dependencies]
@@ -20,9 +21,9 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["ml*", "network_nn*"]
+include = ["ml*", "network_nn*", "rl*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-filterwarnings = ["error::DeprecationWarning:network_nn.*", "error::DeprecationWarning:ml.*"]
+filterwarnings = ["error::DeprecationWarning:network_nn.*", "error::DeprecationWarning:ml.*", "error::DeprecationWarning:rl.*"]

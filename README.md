@@ -6,6 +6,7 @@ Machine learning algorithms and a deep learning framework implemented from scrat
 | --- | --- |
 | [`ml/`](ml/README.md) | Classical ML: linear and logistic regression, SVM, KNN, naive Bayes, decision trees, random forest, AdaBoost, gradient boosting, XGBoost-style boosting, k-means, k-medoids, agglomerative clustering, Gaussian mixture models, PCA, Gaussian processes. Every model exposes `fit(X, y)` and `predict(X)`. |
 | [`network_nn/`](network_nn/README.md) | A PyTorch-style framework: `Tensor` with reverse-mode autograd, `nn` layers (linear, conv 1D/2D/3D, pooling, batch/layer norm, RNN/GRU/LSTM, multi-head attention, transformer block), losses, optimizers and LR schedulers. |
+| [`rl/`](rl/README.md) | Slice 1 reinforcement learning: Q-learning, SARSA, DQN, REINFORCE, MCTS, and multi-seed benchmarks. |
 | `tests/` | pytest suite. `tests/network_nn/` checks every autograd op against finite differences; `tests/ml/` trains each model on toy data. |
 
 ## Setup
@@ -17,7 +18,7 @@ uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 ```
 
-Runtime dependencies are NumPy, pandas and SciPy (SciPy is used only for a few numerical
+Runtime dependencies are NumPy, pandas, SciPy and Gymnasium (SciPy is used only for a few numerical
 helpers such as Cholesky solves and Bessel functions). No scikit-learn, no PyTorch.
 
 ## Tests
@@ -253,16 +254,16 @@ Challenge: A space-efficient probabilistic data structure for set membership, re
 
 ## Reinforcement Learning Algorithms
 
-- Q-Learning
-- SARSA (State-Action-Reward-State-Action)
-- Deep Q-Networks (DQN)
-- Policy Gradient Methods
+- Q-Learning ✅
+- SARSA (State-Action-Reward-State-Action) ✅
+- Deep Q-Networks (DQN) ✅
+- Policy Gradient Methods (REINFORCE) ✅
 - Actor-Critic Methods
 - Proximal Policy Optimization (PPO)
 - Trust Region Policy Optimization (TRPO)
 - Deep Deterministic Policy Gradient (DDPG)
 - Soft Actor-Critic (SAC)
-- Monte Carlo Tree Search (MCTS)
+- Monte Carlo Tree Search (MCTS) ✅
 
 ## Ensemble Learning Algorithms
 
