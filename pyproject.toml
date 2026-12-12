@@ -20,9 +20,9 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["ml*", "network_nn*"]
+include = ["ml*", "network_nn*", "geometry*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-filterwarnings = ["error::DeprecationWarning:network_nn.*", "error::DeprecationWarning:ml.*"]
+filterwarnings = ["error::DeprecationWarning:network_nn.*", "error::DeprecationWarning:ml.*", "error::DeprecationWarning:geometry.*"]
