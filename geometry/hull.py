@@ -45,8 +45,18 @@ def graham_scan(points, include_collinear=True, eps=1e-10):
     if len(pts) < 3:
         return pts
     pivot = pts[0]
-    others = sorted(pts[1:], key=lambda p: (float(np.arctan2(p[1] - pivot[1], p[0] - pivot[0])),
-                                                float(np.dot(p - pivot, p - pivot))))
+    others = sorted(pts[1:], key=lambda p: float(np.arctan2(p[1] - pivot[1],
+                                                            p[0] - pivot[0])))
+    # Near-collinear rays can have slightly different computed angles. Sort each
+    # such ray by distance so the scan always keeps its farthest extreme point.
+    ordered = []
+    for p in others:
+        if not ordered or abs(_cross(pivot, ordered[-1][0], p)) > eps:
+            ordered.append([p])
+        else:
+            ordered[-1].append(p)
+    others = [p for ray in ordered
+              for p in sorted(ray, key=lambda q: float(np.dot(q - pivot, q - pivot)))]
     stack = [pivot]
     for p in others:
         while len(stack) > 1 and _cross(stack[-2], stack[-1], p) <= eps:

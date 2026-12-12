@@ -50,6 +50,7 @@ def voronoi_cells(points, bounds=None, eps=1e-10):
             # Remove consecutive repeated vertices left by clipping on an edge.
             if len(polygon) > 1:
                 polygon = np.array([p for i, p in enumerate(polygon)
-                                    if not np.allclose(p, polygon[i - 1], atol=eps, rtol=0)])
+                                    if not np.allclose(p, polygon[i - 1], atol=eps, rtol=0)],
+                                   dtype=float).reshape(-1, 2)
         cells[tuple(site)] = polygon
     return cells

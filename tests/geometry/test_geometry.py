@@ -33,6 +33,18 @@ def test_hull_random_matches_scipy(rng):
             assert result[0].tolist() == min(map(list, result))
 
 
+def test_graham_scan_collinear_float_rays_keep_extreme_corners():
+    points = [(0.0, 0.0), (4.3, 5.59), (12.9, 16.77), (5.0, 20.0)]
+    expected_corners = {(0.0, 0.0), (12.9, 16.77), (5.0, 20.0)}
+    assert set(map(tuple, graham_scan(points, include_collinear=False))) == expected_corners
+    assert set(map(tuple, graham_scan(points, include_collinear=True))) == set(points)
+
+    points = [(0.0, 0.0), (4.3, 5.59), (12.9, 16.77), (100.0, 0.0)]
+    assert set(map(tuple, graham_scan(points, include_collinear=False))) == {
+        (0.0, 0.0), (12.9, 16.77), (100.0, 0.0)
+    }
+
+
 def test_closest_pair_duplicates_and_invalid():
     distance, a, b = closest_pair([[1, 2], [0, 0], [1, 2]])
     assert distance == 0 and a.tolist() == b.tolist() == [1, 2]
@@ -92,6 +104,12 @@ def test_intersections_random_against_brute_force(rng):
         actual = {pair for _, pairs in bentley_ottmann(segments) for pair in pairs}
         assert actual == expected, (sorted(expected - actual), [(pair, segments[list(pair)].tolist()) for pair in sorted(expected - actual)], sorted(actual - expected))
         assert has_segment_intersection(segments) == bool(expected)
+
+
+def test_voronoi_corner_grazing_empty_cell_has_two_columns():
+    cells = voronoi_cells([(0, 0), (1, -1), (1, 1)], bounds=(-1, -1, 0, 0))
+    assert cells[(1.0, -1.0)].shape == (0, 2)
+    assert all(cell.ndim == 2 and cell.shape[1] == 2 for cell in cells.values())
 
 
 def test_voronoi_two_sites_and_duplicates():
